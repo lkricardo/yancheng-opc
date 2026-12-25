@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一人公司赚钱指挥台 · Demo</title>
+<style>
+  :root{--bg:#0b1020;--card:#141b31;--card2:#1a2340;--ink:#eef1ff;--mut:#9aa6c7;--gold:#f5c451;--grn:#3ddc97;--blu:#5aa9ff;--red:#ff7a7a;--line:#263056}
+  *{box-sizing:border-box} body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(900px 500px at 80% -10%,#24306b,transparent),var(--bg);color:var(--ink)}
+  header{padding:28px 24px 8px;max-width:1180px;margin:auto}
+  h1{margin:0;font-size:30px} h1 span{color:var(--gold)} .sub{color:var(--mut);margin-top:8px;line-height:1.6}
+  main{max-width:1180px;margin:auto;padding:16px 24px 40px;display:grid;gap:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:18px}
+  .card h2{margin:0 0 12px;font-size:17px} .mut{color:var(--mut);font-size:13px;line-height:1.6}
+  label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+  input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0d1428;color:var(--ink);font-size:15px}
+  button{margin-top:14px;width:100%;padding:11px;border:0;border-radius:10px;background:var(--gold);color:#1a1400;font-weight:700;font-size:15px;cursor:pointer}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);width:auto;padding:6px 10px;margin:0;font-size:12px}
+  .big{font-size:30px;font-weight:800;color:var(--gold)} .row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .row:last-child{border:0} .tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#22305e;color:#bcd2ff}
+  .tag.hot{background:#4a3510;color:var(--gold)} .tag.ok{background:#0f3d2c;color:var(--grn)}
+  .pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .col{background:#0d1428;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:120px}
+  .col h3{margin:0 0 10px;font-size:13px;color:var(--mut)}
+  .opp{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;font-size:14px}
+  .opp .mut{margin:4px 0 8px}
+  ul{margin:8px 0;padding-left:20px;line-height:1.9;font-size:14px}
+  .bar{height:10px;background:#0d1428;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--grn),var(--gold));width:0%}
+  footer{max-width:1180px;margin:auto;padding:0 24px 32px;color:var(--mut);font-size:12px;line-height:1.7}
+</style>
+</head>
+<body>
+<header>
+  <h1>一人公司<span>赚钱指挥台</span></h1>
+  <p class="sub">为一人公司、独立创作者和副业探索者而做：把分散的赚钱机会筛出来、算清楚、拆成行动，再用收入账本验证。闭环：机会发现 → 评分 → 人工确认 → 行动拆解 → 提交/分发 → 数据反馈 → 复盘。核心功能通过开放盐城 OPC 社区平台调用大模型（OpenAI 兼容接口）：在页尾配置区填入平台 Endpoint / Model / Token 后，「AI 评估理由」与「AI 行动拆解」即走真实模型调用；未配置时自动降级为离线公式/模板并明确标注。Token 只存本机浏览器 localStorage，永不写入代码仓库。</p>
+</header>
+<main>
+  <section class="grid">
+    <div class="card">
+      <h2>🎯 机会评估器</h2>
+      <label>机会名称</label><input id="name" value="AI 应用挑战赛">
+      <label>最高奖金 / 预期收入（元）</label><input id="prize" type="number" value="20000">
+      <label>你估计的成功概率（%）</label><input id="prob" type="number" value="15" min="0" max="100">
+      <label>需要投入（小时）</label><input id="hours" type="number" value="20" min="1">
+      <label>报名费等硬成本（元）</label><input id="cost" type="number" value="0">
+      <button onclick="evaluate()">评估这个机会</button>
+    </div>
+    <div class="card">
+      <h2>📊 评估结果</h2>
+      <div class="big" id="ev">—</div>
+      <p class="mut">期望收益（奖金 × 概率 − 硬成本）</p>
+      <div class="row"><span>期望时薪</span><b id="wage">—</b></div>
+      <div class="row"><span>投入回报倍数</span><b id="roi">—</b></div>
+      <div class="row"><span>建议</span><span class="tag" id="advice">先评估一次</span></div>
+      <p class="mut" id="reason">很多机会不是不能赚钱，而是期望时薪太低。先算，再决定把时间押在哪里。</p>
+      <button onclick="aiReason()">🤖 AI 评估理由（社区平台模型）</button>
+      <p class="mut" id="aiReasonOut">配置页尾接口后，这里显示模型生成的评估理由；未配置时为离线说明。</p>
+      <button class="ghost" onclick="addToPipe()">把这个机会加入管道 ↓</button>
+    </div>
+    <div class="card">
+      <h2>💰 收入账本</h2>
+      <div class="row"><span>本月目标</span><b>¥3,000</b></div>
+      <div class="row"><span>已入账</span><b id="earned">¥0</b></div>
+      <div class="bar" style="margin:12px 0"><i id="prog"></i></div>
+      <label>记一笔收入（元）</label><input id="income" type="number" placeholder="例如 500">
+      <button onclick="addIncome()">入账</button>
+      <p class="mut" id="ledger">还没有收入记录。第一笔最难，也最重要——它证明闭环跑通了。</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🔄 赚钱闭环（六步）</h2>
+    <div class="pipe" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+      <div class="col"><h3>1 机会发现</h3><p class="mut">比赛/接单/内容机会雷达，零报名费硬过滤</p></div>
+      <div class="col"><h3>2 评分</h3><p class="mut">期望收益、期望时薪、截止与胜算综合评分</p></div>
+      <div class="col"><h3>3 人工确认 ⛔</h3><p class="mut">提交、发布、付费前必须本人确认，AI 不代决</p></div>
+      <div class="col"><h3>4 行动拆解</h3><p class="mut">拆成带截止日的任务清单</p></div>
+      <div class="col"><h3>5 提交/分发</h3><p class="mut">报名材料、内容发布、作品提交</p></div>
+      <div class="col"><h3>6 反馈复盘</h3><p class="mut">结果与收入入账，校准下次概率估计</p></div>
+    </div>
+    <label style="margin-top:14px"><input type="checkbox" id="humanOk" style="width:auto"> 人工确认节点：我已核对规则（零报名费、允许 AI 辅助）并确认推进</label>
+    <button class="ghost" onclick="confirmGate()">确认推进（演示）</button>
+    <p class="mut" id="gateMsg">未确认前，提交/分发步骤保持锁定。</p>
+  </section>
+
+  <section class="card">
+    <h2>📈 数据反馈与复盘</h2>
+    <div class="row"><span>已评估机会</span><b id="statEval">0</b></div>
+    <div class="row"><span>已确认推进</span><b id="statGo">0</b></div>
+    <div class="row"><span>累计入账</span><b id="statEarn">¥0</b></div>
+    <p class="mut" id="review">复盘原则：结果出来后回填实际收益与耗时，对比当初的概率估计，下一轮评分更准。</p>
+  </section>
+
+  <section class="card">
+    <h2>🗂️ 机会管道</h2>
+    <p class="mut">每个机会只能待在一个阶段。点「推进」把它往右移，逼自己做决定：推进、变现，或暂停。</p>
+    <div class="pipe" id="pipe"></div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>🧭 AI 行动拆解</h2>
+      <label>选一个机会类型</label>
+      <select id="kind">
+        <option value="contest">参加比赛拿奖金</option>
+        <option value="content">运营内容账号</option>
+        <option value="gig">接单 / 技能变现</option>
+      </select>
+      <button onclick="plan()">生成行动清单（已配置模型则 AI 生成）</button>
+      <ul id="tasks"></ul>
+    </div>
+    <div class="card">
+      <h2>🧾 模型调用记录（脱敏）</h2>
+      <p class="mut">正式版每次调用社区平台模型都会留一条脱敏记录：时间、模型、功能、耗时，不含个人信息与密钥。复赛材料直接从这里导出。</p>
+      <div id="logs"></div>
+      <button class="ghost" onclick="exportLogs()">导出脱敏调用记录 JSON（复赛材料）</button>
+    </div>
+  </section>
+</main>
+<section class="card" style="max-width:1180px;margin:0 auto 16px">
+    <h2>🔌 开放盐城 OPC 社区平台模型配置</h2>
+    <p class="mut">参赛者本人登录开放盐城 OPC 社区平台领取 Token 后在此填入。接口为 OpenAI 兼容格式（POST {Endpoint}/chat/completions，Authorization: Bearer Token）。三件套只保存在本机浏览器 localStorage，不上传、不入仓；清空浏览器数据即清除。当前状态：<b id="cfgState">未配置（离线演示模式）</b></p>
+    <label>接口地址 Endpoint（平台提供的 gateway 地址，形如 https://…/v1）</label>
+    <input id="cfgEndpoint" placeholder="https://<平台 gateway>/v1" autocomplete="off">
+    <label>模型 Model（平台指定/可选的模型名）</label>
+    <input id="cfgModel" placeholder="例如平台模型列表中的模型 ID" autocomplete="off">
+    <label>Token / API Key（本人领取，勿分享）</label>
+    <input id="cfgToken" type="password" placeholder="粘贴平台 Token" autocomplete="off">
+    <button onclick="saveCfg()">保存配置到本机</button>
+    <button class="ghost" onclick="testCfg()">测试连接（发一条最小请求）</button>
+    <button class="ghost" onclick="clearCfg()">清除本机配置</button>
+    <p class="mut" id="cfgMsg"></p>
+  </section>
+<footer>演示数据均为示例，不构成收益承诺。正式版核心功能（机会评估、行动拆解、材料生成）通过开放盐城 OPC 社区平台调用大模型，并如实标注 AI 参与环节。</footer>
+<script>
+const stages=["想法","验证中","推进中","已变现","已暂停"];
+let opps=[
+ {n:"AI 应用挑战赛",s:2,note:"奖金池大 · 零报名费"},
+ {n:"内容账号冷启动",s:1,note:"先发 10 条再看数据"},
+ {n:"开源工具生态赛",s:1,note:"周期长 · 适合副攻"},
+ {n:"文创设计征集",s:0,note:"截稿较晚 · 慢线"},
+];
+let earned=0, logN=0, statEval=0, statGo=0;
+const callLogs=[];
+const CFG_KEY="yancheng_opc_model_cfg";
+function getCfg(){try{return JSON.parse(localStorage.getItem(CFG_KEY)||"{}")}catch(e){return{}}}
+function cfgReady(c){return !!(c.endpoint&&c.model&&c.token)}
+function refreshCfg(){
+  const c=getCfg();
+  $("cfgEndpoint").value=c.endpoint||"";$("cfgModel").value=c.model||"";
+  $("cfgToken").value=c.token?"••••••••":"";
+  $("cfgState").textContent=cfgReady(c)?("已配置："+c.model+"（真实模型调用）"):"未配置（离线演示模式）";
+}
+function saveCfg(){
+  const old=getCfg();
+  const tok=$("cfgToken").value.trim();
+  const c={endpoint:$("cfgEndpoint").value.trim().replace(/\/$/,""),
+           model:$("cfgModel").value.trim(),
+           token:(tok&&tok!=="••••••••")?tok:(old.token||"")};
+  localStorage.setItem(CFG_KEY,JSON.stringify(c));refreshCfg();
+  $("cfgMsg").textContent=cfgReady(c)?"✅ 已保存到本机。可以点「测试连接」验证。":"⚠️ 三件套未填全，仍为离线模式。";
+}
+function clearCfg(){localStorage.removeItem(CFG_KEY);refreshCfg();$("cfgMsg").textContent="已清除本机配置。";}
+async function callModel(fn,prompt){
+  const c=getCfg();
+  if(!cfgReady(c))throw new Error("未配置接口");
+  const url=c.endpoint.endsWith("/chat/completions")?c.endpoint:c.endpoint+"/chat/completions";
+  const t0=performance.now();
+  try{
+    const r=await fetch(url,{method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+c.token},
+      body:JSON.stringify({model:c.model,stream:false,temperature:0.4,
+        messages:[{role:"system",content:"你是一人公司赚钱指挥台的参谋。回答简洁、可执行，不承诺收益，涉及付费/提交提醒人工确认。"},
+                  {role:"user",content:prompt}]})});
+    const ms=Math.round(performance.now()-t0);
+    if(!r.ok){log(fn,c.model,ms,"HTTP "+r.status);throw new Error("平台返回 HTTP "+r.status);}
+    const j=await r.json();
+    const text=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content||"").trim();
+    log(fn,c.model,ms,"ok"+(j.usage?(" · tokens "+(j.usage.total_tokens??"?")):""));
+    return text;
+  }catch(e){
+    if(!String(e.message).startsWith("平台返回"))log(fn,c.model,Math.round(performance.now()-t0),"失败:"+e.message);
+    throw e;
+  }
+}
+async function testCfg(){
+  saveCfg();
+  $("cfgMsg").textContent="测试中…";
+  try{const t=await callModel("连接测试","只回复：连接成功");
+      $("cfgMsg").textContent="✅ 平台模型响应："+t.slice(0,80);}
+  catch(e){$("cfgMsg").textContent="❌ "+e.message+"（检查 Endpoint/Model/Token，或平台是否允许浏览器跨域调用）";}
+}
+async function aiReason(){
+  evaluate();
+  const out=$("aiReasonOut");
+  const data={机会:$("name").value,奖金元:+$("prize").value,成功概率:$("prob").value+"%",
+    投入小时:+$("hours").value,硬成本元:+$("cost").value,
+    期望收益:$("ev").textContent,期望时薪:$("wage").textContent,系统建议:$("advice").textContent};
+  if(!cfgReady(getCfg())){
+    out.textContent="【离线说明】尚未配置社区平台模型。"+$("reason").textContent+" 配置页尾接口后可生成 AI 评估理由。";
+    return;
+  }
+  out.textContent="🤖 正在调用社区平台模型…";
+  try{
+    out.textContent=await callModel("机会评估理由",
+      "评估这个赚钱机会，给出：1)做不做的理由 2)最大风险 3)下一步最小行动。各一句。数据："+JSON.stringify(data));
+  }catch(e){out.textContent="❌ 模型调用失败："+e.message+"。已降级显示离线理由："+$("reason").textContent;}
+}
+function exportLogs(){
+  const blob=new Blob([JSON.stringify({project:"一人公司赚钱指挥台",exportedAt:new Date().toISOString(),logs:callLogs},null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="model-call-logs.json";a.click();URL.revokeObjectURL(a.href);
+}
+const $=id=>document.getElementById(id);
+function log(fn,model,ms,status){
+  logN++;
+  const rec={n:logN,time:new Date().toISOString(),feature:fn,
+    model:model||"离线公式/模板（未调用模型）",
+    durationMs:(ms==null?null:ms),status:status||"offline"};
+  callLogs.push(rec);
+  const d=document.createElement("div");d.className="row";
+  d.innerHTML=`<span>#${logN} ${fn}</span><span class="mut">${rec.model} · ${rec.status}${ms==null?"":" · "+ms+"ms"} · ${new Date().toLocaleTimeString("zh-CN",{hour12:false})}</span>`;
+  $("logs").prepend(d);
+}
+function evaluate(){
+  const prize=+$("prize").value||0, p=Math.min(100,Math.max(0,+$("prob").value||0))/100,
+        h=Math.max(1,+$("hours").value||1), cost=+$("cost").value||0;
+  const ev=prize*p-cost, wage=ev/h;
+  $("ev").textContent="¥"+Math.round(ev).toLocaleString();
+  $("wage").textContent="¥"+wage.toFixed(0)+" / 小时";
+  $("roi").textContent=cost>0?(ev/cost).toFixed(1)+"×":"零硬成本";
+  let tag,cls,why;
+  if(cost>0&&ev<0){tag="直接排除";cls="";why="硬成本已经吃掉期望收益。零报名费是我们的硬规则。";}
+  else if(wage>=150){tag="值得主攻";cls="hot";why="期望时薪足够高，把最好的时间段给它，并设明确截止日。";}
+  else if(wage>=50){tag="可以副攻";cls="ok";why="期望时薪中等，适合与主线并行，用碎片时间推进。";}
+  else{tag="先放一放";cls="";why="期望时薪偏低。除非它能带来粉丝、作品集等长期资产，否则不值得。";}
+  $("advice").textContent=tag;$("advice").className="tag "+cls;$("reason").textContent=why;
+  log("机会评估："+($("name").value||"未命名机会")); statEval++; $("statEval").textContent=statEval;
+}
+function renderPipe(){
+  $("pipe").innerHTML=stages.map((s,i)=>`<div class="col"><h3>${s}</h3>${
+    opps.filter(o=>o.s===i).map(o=>`<div class="opp"><b>${o.n}</b><div class="mut">${o.note}</div>${
+      i<3?`<button class="ghost" onclick="move('${o.n}')">推进 →</button>`:""}</div>`).join("")||'<p class="mut">暂无</p>'
+  }</div>`).join("");
+}
+function move(n){const o=opps.find(x=>x.n===n);if(o&&o.s<3)o.s++;renderPipe();}
+function addToPipe(){
+  const n=$("name").value.trim()||"新机会";
+  if(!opps.some(o=>o.n===n))opps.push({n,s:1,note:"刚评估 · 待验证"});
+  renderPipe();document.querySelector(".pipe").scrollIntoView({behavior:"smooth"});
+}
+function addIncome(){
+  const v=+$("income").value||0;if(v<=0)return;
+  earned+=v;$("income").value="";
+  $("earned").textContent="¥"+earned.toLocaleString();
+  $("prog").style.width=Math.min(100,earned/3000*100)+"%";
+  $("statEarn").textContent="¥"+earned.toLocaleString();
+  $("ledger").textContent=`已记录 ${earned>=3000?"🎉 本月目标达成！":"继续加油，离目标还差 ¥"+(3000-earned).toLocaleString()+"。"}`;
+}
+const plans={
+ contest:["核对规则：零报名费、允许 AI 辅助、奖项名额","用评估器算期望时薪，决定主攻还是副攻","注册账号并完成实名（本人操作）","先交报名简述，再做可演示 Demo","预留 2 天复查链接、材料与截止时间","提交后记录结果，复盘胜负原因"],
+ content:["定一个能坚持 30 天的选题方向","先发 10 条内容，不看单条数据","找出互动最高的 2 条，复制其结构","把账号资料改成一眼能懂的定位","第 30 天复盘：涨粉、互动、收入机会"],
+ gig:["列出你能交付的 3 项技能","找 5 个正在招人的需求方","先做一个小样例证明能力","报价时写清交付物和修改次数","交付后请对方评价，沉淀案例"]
+};
+async function plan(){
+  const kindText=$("kind").selectedOptions[0].textContent;
+  if(cfgReady(getCfg())){
+    $("tasks").innerHTML="<li>🤖 正在调用社区平台模型生成行动清单…</li>";
+    try{
+      const t=await callModel("行动拆解："+kindText,
+        "为「"+kindText+"」生成 6 步行动清单，每行一步，带建议截止节奏（第几天），零报名费优先，提交/付费前人工确认。只输出清单行，不要编号外的内容。");
+      $("tasks").innerHTML=t.split("\n").map(x=>x.trim()).filter(Boolean)
+        .map(x=>`<li>${x.replace(/^[\d.、\-\s]+/,"")}</li>`).join("");
+      return;
+    }catch(e){/* fall through to offline template */}
+  }
+  $("tasks").innerHTML=plans[$("kind").value].map(t=>`<li>${t}</li>`).join("");
+  log("行动拆解（离线模板）："+kindText);
+}
+function confirmGate(){
+  if(!$("humanOk").checked){$("gateMsg").textContent="⛔ 请先勾选人工确认，提交/分发仍锁定。";return;}
+  statGo++;$("statGo").textContent=statGo;
+  $("gateMsg").textContent="✅ 已人工确认，解锁行动拆解与提交/分发（演示）。";
+  log("人工确认推进");
+}
+refreshCfg();renderPipe();evaluate();plan();
+</script>
+</body>
+</html>
